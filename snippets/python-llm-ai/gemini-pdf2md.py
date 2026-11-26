@@ -528,6 +528,19 @@ REFERENCE:
 
 
 
+  EPUB READING ONLINE
+     Google Search "how to read epub online" for more options. Here are some online readers:
+     • Google Play Books (https://play.google.com/books)
+       - Upload the generated `.epub` file to your library, then open it in the browser.
+       - The uploaded book can also be read from the Google Play Books mobile apps.
+     • Flow - Online EPUB reader (https://flowoss.com/)
+       - https://app.flowoss.com/
+     • EPUB Reader (https://epub-reader.online/)
+     • Free Online EPUB Reader | ePubReader.net (https://epubreader.net/)
+     • Apple Books (https://books.apple.com/)
+
+
+
 HOW TO RUN THIS SCRIPT:
 export GEMINI_API_KEY="xxxxxxxxxxxxxxxxxxxx"
 export HF_TOKEN="xxxxxxxxxxxxxxxxxxxx"

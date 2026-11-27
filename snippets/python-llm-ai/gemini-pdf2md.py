@@ -9,6 +9,38 @@ See requirements to set up a virtual environment and install the necessary packa
 
 import argparse
 import os
+import subprocess
+
+MARKDOWN_ORGANIZATION_PROMPT = """
+You are given a Markdown document that may have inconsistent formatting, unclear
+structure, broken line wrapping, or poorly organized sections.
+
+Rewrite the document into a clear, well-structured, readable Markdown document.
+Preserve the complete content and the original meaning. Do not summarize,
+shorten, omit, invent, or reinterpret any information.
+
+Requirements:
+- Keep every fact, detail, example, citation, code sample, table, list item,
+  and important wording from the source.
+- Fix line breaks that interrupt sentences and normalize unnecessary spacing.
+- Identify headings and subheadings and apply an appropriate Markdown heading
+  hierarchy.
+- Format paragraphs, lists, numbered steps, blockquotes, links, emphasis,
+  code blocks, and tables using valid Markdown syntax.
+- Preserve the order and logical relationships of the original content unless
+  a small rearrangement is necessary to make the existing structure clear.
+- Do not add a title, summary, introduction, conclusion, or commentary that is
+  not present in the source.
+- Return only the revised Markdown document, with no explanation of the changes.
+- Write in the same language as the source document.
+
+Markdown document to organize:
+
+<markdown>
+PASTE THE MARKDOWN DOCUMENT HERE
+</markdown>
+"""
+
 parser = argparse.ArgumentParser(
   description=("""
   A script to convert PDF files to markdown and then to EPUB using Google Gemini API.
@@ -25,7 +57,7 @@ parser = argparse.ArgumentParser(
 parser.add_argument(
   "-i", "--input-file",
   type=str,
-  required=True,
+  required=False,
   help="The path to the input file."
 )
 parser.add_argument(
@@ -37,21 +69,44 @@ parser.add_argument(
 parser.add_argument(
   "-o", "--output",
   type=str,
-  required=True,
+  required=False,
   help="The output folder where the markdown and EPUB file will be saved."
 )
 parser.add_argument(
+  "--copy-prompt",
+  action="store_true",
+  help="Copy the Markdown organization prompt to the clipboard and exit."
+)
+parser.add_argument(
+  "-m",
   "--extraction-method",
-  choices=["genai", "docling"],
+  choices=["genai", "docling", "pymupdf4llm"],
   default="genai",
   help=(
     "PDF text extraction backend to use when generating markdown. "
     "For docling, set HF_TOKEN in your environment before running. "
+    "For pymupdf4llm, markdown is extracted locally without an API key. "
     "If docling model downloads fail due to a corrupted Hugging Face cache, "
     "clear it with: rm -rf ~/.cache/huggingface/hub ~/.cache/huggingface/xet"
   )
 )
 args = parser.parse_args()
+
+if args.copy_prompt:
+  subprocess.run(
+    ["pbcopy"],
+    input=MARKDOWN_ORGANIZATION_PROMPT,
+    text=True,
+    check=True,
+  )
+  print("Markdown organization prompt copied to the clipboard.")
+  raise SystemExit(0)
+
+if not args.input_file:
+  parser.error("the following arguments are required: -i/--input-file")
+if not args.output:
+  parser.error("the following arguments are required: -o/--output")
+
 print(f"Input File: {args.input_file}")
 print(f"Output Folder: {args.output}")
 print(f"Extraction Method: {args.extraction_method}")
@@ -87,6 +142,10 @@ if args.force_ai_extraction or not MD_FILEPATH.exists():
     converter = DocumentConverter()
     result = converter.convert(str(PDF_FILEPATH))
     MARKDOWN_TEXT = result.document.export_to_markdown()
+  elif args.extraction_method == "pymupdf4llm":
+    import pymupdf4llm
+
+    MARKDOWN_TEXT = pymupdf4llm.to_markdown(str(PDF_FILEPATH))
   else:
     # https://github.com/googleapis/python-genai
     # https://ai.google.dev/gemini-api/docs/libraries
@@ -583,5 +642,6 @@ OTHER scripts:
   - `~/workstation/git-remote-s3/s3-code-sketch/bash/scripts/reading.upload_markdowns_to_s3_with_confirm.sh`
 - shortcuts:
   - `ctrl-w f` to open the script in Vim
+  - `ctrl-w gf` to open the script in a new tab in Vim
   - `ctrl-w T` to open the script in a new tab in Vim
 """

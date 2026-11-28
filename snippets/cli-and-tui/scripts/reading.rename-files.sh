@@ -35,6 +35,7 @@ done
 : << 'END_COMMENT'
 REFERENCE:
 - ../python-llm-ai/gemini-pdf2md.py
+- ./reading.batch-convert-pdf2md2epub.sh
 - ~/workstation/git-remote-s3/s3-code-sketch/bash/scripts/reading.upload_pdfs_to_s3_with_confirm.sh
 - ~/workstation/github/unapologetic-thoughts/snippets/cli-and-tui/scripts/reading.rename-files.sh
 END_COMMENT

@@ -3,30 +3,36 @@
 # mkdir $(date +%Ya%mm%dd-%Hh%Mm%Ss)
 # pip3 install -r gemini-pdf2md.requirements.txt
 # pip3 install -r requirements/gemini-pdf2md.requirements.txt
+# pip3 install -r requirements/gemini-pdf2md.requirements.txt --upgrade --no-cache --upgrade-strategy eager
 
 # rm -rf tmp-env
 # python3 -m venv tmp-env
 # python3 -m venv my-test-env-2026a01m02d
+# python3.14 -m venv my-test-env-2026a01m02d   # use compatible python version for venv, e.g., python3.14
 # source my-test-env-2026a01m02d/bin/activate
 google-genai==3.6.1
 docling==2.154.0
+# pymupdf4llm==2.2 supports Python 3.14
 pymupdf4llm==2.2
 xml2epub==2.6.11
 markdown==3.11.4
+
 mdv==1.7.5
 hike==1.4.0
-
+awscli==1.46.3
 pudb==2024.1
 ipdb==0.13.13
 
 # `-I`  Ignore the installed packages, overwriting them.
 # `-U`  Upgrade all specified packages to the newest available version.
+# `--upgrade-strategy eager` tells pip to upgrade ALL dependencies to their latest versions, not just the ones that are strictly required for the main packages.
 # pip3 install pudb
 # pip3 install -U google-genai==1.56.0
 # pip3 install -U xml2epub==2.6.10
 # pip3 install -U markdown==3.10
 # pip3 install --upgrade --force-reinstall google-genai
 # pip3 install --no-cache --upgrade-strategy eager -I google-genai==1.56.0
+# pip3 uninstall pymupdf4llm
 # pip3 list
 # pip3 show google-genai
 # pip3 index versions google-genai

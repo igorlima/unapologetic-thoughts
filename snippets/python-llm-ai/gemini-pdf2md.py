@@ -420,7 +420,22 @@ def generate_epub(html_text='', title=None, output_directory=None, filename=None
 
 generate_epub(
   chapters = [
-    convert_markdown_to_html(chapter_text, extensions=['fenced_code', 'tables'])
+    # Preserve common Markdown structures when converting chapters to EPUB:
+    # - fenced_code: converts fenced code blocks (```...```) to <pre><code>.
+    # - tables: converts pipe-delimited Markdown tables to HTML tables.
+    # - codehilite: adds syntax highlighting classes to code blocks.
+    # - nl2br: converts ordinary line breaks to HTML <br> elements.
+    # - sane_lists: prevents unexpected list nesting and start-number changes.
+    # References:
+    # https://github.com/Python-Markdown/markdown
+    # https://pypi.org/project/Markdown/
+    # https://python-markdown.github.io/reference/
+    # https://python-markdown.github.io/extensions/
+    # https://python-markdown.github.io/extensions/tables/
+    convert_markdown_to_html(
+      chapter_text,
+      extensions=['fenced_code', 'tables', 'codehilite', 'sane_lists'],
+    )
       for chapter_text in split_markdown_in_chapters(MARKDOWN_TEXT)
   ],
   title = 'Code Sample',

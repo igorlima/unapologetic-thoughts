@@ -9,37 +9,62 @@ See requirements to set up a virtual environment and install the necessary packa
 
 import argparse
 import os
+import re
 import subprocess
 
-MARKDOWN_ORGANIZATION_PROMPT = """
-You are given a Markdown document that may have inconsistent formatting, unclear
-structure, broken line wrapping, or poorly organized sections.
+from lib.prompts import (
+  KNOWLEDGE_EXTRACTION_PROMPT,
+  MARKDOWN_ORGANIZATION_PROMPT,
+  MARKDOWN_PLACEHOLDER,
+  PDF_TO_MARKDOWN_PROMPT,
+  RECENT_NEWS_PROMPT,
+  SUMMARY_PROMPT,
+)
 
-Rewrite the document into a clear, well-structured, readable Markdown document.
-Preserve the complete content and the original meaning. Do not summarize,
-shorten, omit, invent, or reinterpret any information.
+DEFAULT_GENAI_MODEL = "gemini-3.5-flash-lite"
 
-Requirements:
-- Keep every fact, detail, example, citation, code sample, table, list item,
-  and important wording from the source.
-- Fix line breaks that interrupt sentences and normalize unnecessary spacing.
-- Identify headings and subheadings and apply an appropriate Markdown heading
-  hierarchy.
-- Format paragraphs, lists, numbered steps, blockquotes, links, emphasis,
-  code blocks, and tables using valid Markdown syntax.
-- Preserve the order and logical relationships of the original content unless
-  a small rearrangement is necessary to make the existing structure clear.
-- Do not add a title, summary, introduction, conclusion, or commentary that is
-  not present in the source.
-- Return only the revised Markdown document, with no explanation of the changes.
-- Write in the same language as the source document.
+# Prompts that can be added as new chapters with `--add-chapter`.
+CHAPTER_PROMPTS = {
+  "summary": SUMMARY_PROMPT,
+  "knowledge-graph": KNOWLEDGE_EXTRACTION_PROMPT,
+  "recent-news": RECENT_NEWS_PROMPT,
+}
 
-Markdown document to organize:
+def create_genai_client():
+  # https://github.com/googleapis/python-genai
+  # https://ai.google.dev/gemini-api/docs/libraries
+  import ssl
+  from google import genai
+  from google.genai import types
 
-<markdown>
-PASTE THE MARKDOWN DOCUMENT HERE
-</markdown>
-"""
+  # google-genai 3.x uses httpx2, which builds its own truststore SSL context.
+  # That recurses forever when pip-system-certs has already injected pip's
+  # vendored truststore into `ssl`, so pass the default context explicitly.
+  return genai.Client(
+    http_options=types.HttpOptions(
+      client_args={"verify": ssl.create_default_context()},
+    ),
+  )
+
+def parse_chapter_spec(value):
+  """Parse `PROMPT[:POSITION]` into (prompt name, 1-based position or None for the end)."""
+  # POSITION is optional: without it the chapter is appended at the end, the same
+  # as `:end`. So `-c summary knowledge-graph recent-news` appends the three
+  # chapters at the end in that order. A position is only needed to place a
+  # chapter elsewhere, and both styles can be mixed, e.g. `-c summary:1 recent-news`
+  # puts the summary first and the news last.
+  prompt_name, _, position = value.partition(":")
+  if prompt_name not in CHAPTER_PROMPTS:
+    raise argparse.ArgumentTypeError(
+      f"unknown prompt '{prompt_name}' (choose from: {', '.join(CHAPTER_PROMPTS)})"
+    )
+  if position in ("", "end"):
+    return prompt_name, None
+  if not position.isdigit() or int(position) < 1:
+    raise argparse.ArgumentTypeError(
+      f"invalid position '{position}' in '{value}' (use a number starting at 1, or 'end')"
+    )
+  return prompt_name, int(position)
 
 parser = argparse.ArgumentParser(
   description=("""
@@ -78,6 +103,51 @@ parser.add_argument(
   help="Copy the Markdown organization prompt to the clipboard and exit."
 )
 parser.add_argument(
+  "-l", "--list-models",
+  action="store_true",
+  help=(
+    "List the Google Gemini models available to your API key and exit. "
+    "Models marked with * support content generation and can be used with --genai-model. "
+    "Requires GEMINI_API_KEY."
+  )
+)
+parser.add_argument(
+  "-s", "--skip-env-check",
+  action="store_true",
+  help="Skip checking the environment variables required by the extraction method."
+)
+parser.add_argument(
+  "-e", "--skip-epub",
+  action="store_true",
+  help="Only create the markdown file; skip the EPUB generation."
+)
+parser.add_argument(
+  "-r", "--reorganize-markdown",
+  action="store_true",
+  help=(
+    "Reorganize the markdown file with Google Gemini (using the Markdown "
+    "organization prompt) and overwrite it. Requires GEMINI_API_KEY."
+  )
+)
+parser.add_argument(
+  "-c", "--add-chapter",
+  action="extend",
+  nargs="+",
+  type=parse_chapter_spec,
+  metavar="PROMPT[:POSITION]",
+  help=(
+    "Generate a new chapter with Google Gemini and add it to the markdown file. "
+    f"PROMPT is one of: {', '.join(CHAPTER_PROMPTS)}. "
+    "POSITION is optional: the 1-based chapter number to insert it at, or 'end'. "
+    "Without a position the chapter is appended at the end (same as ':end'), so "
+    "`-c summary knowledge-graph recent-news` appends all three in that order. "
+    "Accepts several values and can be repeated; chapters are inserted in the order given, "
+    "and both styles can be mixed, e.g. `-c summary:1 recent-news` puts the summary "
+    "first and the news last. "
+    "Chapters are separated by a line of 5 or more dashes. Requires GEMINI_API_KEY."
+  )
+)
+parser.add_argument(
   "-m",
   "--extraction-method",
   choices=["genai", "docling", "pymupdf4llm"],
@@ -90,7 +160,17 @@ parser.add_argument(
     "clear it with: rm -rf ~/.cache/huggingface/hub ~/.cache/huggingface/xet"
   )
 )
+parser.add_argument(
+  "-g", "--genai-model",
+  default=DEFAULT_GENAI_MODEL,
+  help=(
+    "Google Gemini model used for every Gemini call: the genai extraction, "
+    "--reorganize-markdown, and --add-chapter (default: %(default)s). "
+    "Models: https://aistudio.google.com/docs/models"
+  )
+)
 args = parser.parse_args()
+GENAI_MODEL = args.genai_model
 
 if args.copy_prompt:
   subprocess.run(
@@ -102,6 +182,34 @@ if args.copy_prompt:
   print("Markdown organization prompt copied to the clipboard.")
   raise SystemExit(0)
 
+if args.list_models:
+  if not args.skip_env_check and not os.environ.get("GEMINI_API_KEY"):
+    print("ERROR: GEMINI_API_KEY is not set (required by --list-models).")
+    print("Set it before running the script:")
+    print('  export GEMINI_API_KEY="xxxxxxxxxxxxxxxxxxxx"')
+    print("Or pass --skip-env-check to proceed without verifying it.")
+    exit(1)
+  try:
+    # keep the client in a variable: the list is fetched lazily, and a client
+    # that is garbage collected closes its connection before the request is sent
+    client = create_genai_client()
+    models = list(client.models.list())
+  except Exception as ex:
+    print(f"ERROR: could not list the models ({type(ex).__name__}: {ex}).")
+    exit(1)
+  rows = []
+  for model in sorted(models, key=lambda m: m.name or ""):
+    model_id = (model.name or "").removeprefix("models/")
+    marker = "*" if "generateContent" in (model.supported_actions or []) else " "
+    rows.append((marker, model_id, model.display_name or "", f"{model.input_token_limit or '-'}", f"{model.output_token_limit or '-'}"))
+  id_width = max([len(r[1]) for r in rows] + [len("MODEL")])
+  name_width = max([len(r[2]) for r in rows] + [len("DISPLAY NAME")])
+  print(f"  {'MODEL':<{id_width}}  {'DISPLAY NAME':<{name_width}}  {'INPUT TOKENS':>12}  {'OUTPUT TOKENS':>13}")
+  for marker, model_id, display_name, input_limit, output_limit in rows:
+    print(f"{marker} {model_id:<{id_width}}  {display_name:<{name_width}}  {input_limit:>12}  {output_limit:>13}")
+  print(f"\n{len(rows)} models. * = supports content generation (usable with --genai-model). Current default: {DEFAULT_GENAI_MODEL}")
+  raise SystemExit(0)
+
 if not args.input_file:
   parser.error("the following arguments are required: -i/--input-file")
 if not args.output:
@@ -110,6 +218,7 @@ if not args.output:
 print(f"Input File: {args.input_file}")
 print(f"Output Folder: {args.output}")
 print(f"Extraction Method: {args.extraction_method}")
+print(f"Gemini Model: {GENAI_MODEL}")
 
 
 import pathlib
@@ -133,112 +242,7 @@ MD_FILEPATH = OUTPUT_FOLDER_PATH / pathlib.Path(FILENAME + '.md')
 if not OUTPUT_FOLDER_PATH.exists():
   OUTPUT_FOLDER_PATH.mkdir(parents=True, exist_ok=True)
 
-if args.force_ai_extraction or not MD_FILEPATH.exists():
-  if args.extraction_method == "docling":
-    os.environ["HF_HUB_DISABLE_XET"] = "1"
-
-    from docling.document_converter import DocumentConverter
-
-    converter = DocumentConverter()
-    result = converter.convert(str(PDF_FILEPATH))
-    MARKDOWN_TEXT = result.document.export_to_markdown()
-  elif args.extraction_method == "pymupdf4llm":
-    import pymupdf4llm
-
-    MARKDOWN_TEXT = pymupdf4llm.to_markdown(str(PDF_FILEPATH))
-  else:
-    # https://github.com/googleapis/python-genai
-    # https://ai.google.dev/gemini-api/docs/libraries
-    from google import genai
-    from google.genai import types
-
-    client = genai.Client()
-    PROMPT = """
-    You will be given PDF file that you need to process in three steps: extract it in markdown format, organize it for better readability, and provide a summary.
-
-    Your task has three parts:
-
-    **Part 1: Extract to Markdown Format**
-    Convert the PDF content into clean markdown format. Ensure that:
-    - Text formatting is preserved (bold, italics, etc.)
-    - Any special characters or symbols are properly rendered
-    - The content is presented exactly as it appears in the PDF, but in markdown syntax and **structure in a readable way**
-
-    **Part 2: Organize the Content**
-    Take the markdown content and reorganize it for improved readability:
-    - Identify and properly separate distinct paragraphs or sections
-    - Make headings and subheadings stand out using appropriate markdown heading levels (## for main headings, ### for subheadings, etc.)
-    - Correct any obvious formatting issues such as:
-      - Line breaks that occur in the middle of sentences
-      - Inconsistent spacing between sections
-      - Improperly formatted text
-    - Format lists and bullet points properly using markdown list syntax (-, or numbered lists)
-    - Clearly delineate tables or figures from the main text using appropriate markdown table syntax or code blocks
-    - Ensure logical flow and visual hierarchy in the document structure
-
-    **Part 3: Summarize the Content**
-    Create a concise summary that captures the essence of the text:
-    - Identify and state the main topic or theme
-    - Highlight the key points or arguments presented
-    - Note any important data, statistics, or examples that support the main ideas
-    - Capture the overall conclusion or message
-    - Keep your summary concise, aiming for approximately 10-15% of the original text length
-    - Ensure the summary is coherent and can stand alone as a brief overview
-
-    **Output Format:**
-    Present your complete response using the following structure:
-
-    # Markdown PDF Content
-    [Write the extracted PDF content in markdown format here]
-
-    # Organized Context
-    [Write your organized and reformatted version here]
-
-    # Summary
-    [Write your concise summary here]
-
-    **Important reminders:**
-    - Maintain the original meaning and intent of the text throughout all three parts
-    - Respond in the same language as the provided PDF content
-    - Do not add information that wasn't in the original content
-    - Focus on clarity and readability in your organization
-    """
-    # https://ai.google.dev/gemini-api/docs/document-processing#python
-    response = client.models.generate_content(
-      model="gemini-2.5-flash",
-      contents=[
-          types.Part.from_bytes(
-            data=PDF_FILEPATH.read_bytes(),
-            mime_type='application/pdf',
-          ),
-          PROMPT])
-    MARKDOWN_TEXT = response.text
-  # print(MARKDOWN_TEXT)
-  with open(MD_FILEPATH, 'w', encoding='utf-8') as file:
-    file.write(MARKDOWN_TEXT)
-  print(f"Markdown file saved to: {MD_FILEPATH}")
-else:
-  print(f"Reusing existing markdown file: {MD_FILEPATH}")
-  with open(MD_FILEPATH, 'r', encoding='utf-8') as file:
-    MARKDOWN_TEXT = file.read()
-
-
-import re
-import markdown
-import xml2epub
-
-# https://github.com/Python-Markdown/markdown
-# https://pypi.org/project/Markdown/
-# https://python-markdown.github.io/reference/
-# https://python-markdown.github.io/extensions/
-# https://python-markdown.github.io/extensions/tables/
-# https://python-markdown.github.io/changelog/#the-tables-extension-now-uses-a-style-attribute-instead-of-an-align-attribute-for-alignment
-# https://python-markdown.github.io/reference/markdown/extensions/tables/#markdown.extensions.tables
-def convert_markdown_to_html(html_text, extensions=[]):
-  print("converting markdown to html...")
-  output = markdown.markdown(html_text, extensions=extensions)
-  print("converted md to html.")
-  return output
+CHAPTER_SEPARATOR = "\n\n-----\n\n"
 
 def split_markdown_in_chapters(md_text):
   # to test Regex
@@ -256,6 +260,150 @@ def split_markdown_in_chapters(md_text):
   # https://sparkbyexamples.com/python/python-remove-empty-strings-from-list/
   chapters = [c for c in chapters if c]
   return chapters
+
+NEEDS_EXTRACTION = args.force_ai_extraction or not MD_FILEPATH.exists()
+
+REQUIRED_ENV_VARS = {
+  "genai": "GEMINI_API_KEY",
+  "docling": "HF_TOKEN",
+}
+required_env_vars = {}
+if NEEDS_EXTRACTION and args.extraction_method in REQUIRED_ENV_VARS:
+  required_env_vars[REQUIRED_ENV_VARS[args.extraction_method]] = f"the '{args.extraction_method}' extraction method"
+if args.reorganize_markdown:
+  required_env_vars.setdefault("GEMINI_API_KEY", "--reorganize-markdown")
+if args.add_chapter:
+  required_env_vars.setdefault("GEMINI_API_KEY", "--add-chapter")
+if not args.skip_env_check:
+  missing_env_vars = {name: reason for name, reason in required_env_vars.items() if not os.environ.get(name)}
+  if missing_env_vars:
+    for name, reason in missing_env_vars.items():
+      print(f"ERROR: {name} is not set (required by {reason}).")
+    print("Set it before running the script:")
+    for name in missing_env_vars:
+      print(f'  export {name}="xxxxxxxxxxxxxxxxxxxx"')
+    print("Or pass --skip-env-check to proceed without verifying it.")
+    exit(1)
+
+if NEEDS_EXTRACTION:
+  if args.extraction_method == "docling":
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
+
+    from docling.document_converter import DocumentConverter
+
+    converter = DocumentConverter()
+    result = converter.convert(str(PDF_FILEPATH))
+    MARKDOWN_TEXT = result.document.export_to_markdown()
+  elif args.extraction_method == "pymupdf4llm":
+    import pymupdf4llm
+
+    MARKDOWN_TEXT = pymupdf4llm.to_markdown(str(PDF_FILEPATH))
+  else:
+    from google.genai import types
+
+    client = create_genai_client()
+    # https://ai.google.dev/gemini-api/docs/document-processing#python
+    # https://aistudio.google.com/docs/models
+    response = client.models.generate_content(
+      # model="gemini-2.5-flash",
+      model=GENAI_MODEL,
+      contents=[
+          types.Part.from_bytes(
+            data=PDF_FILEPATH.read_bytes(),
+            mime_type='application/pdf',
+          ),
+          PDF_TO_MARKDOWN_PROMPT])
+    MARKDOWN_TEXT = response.text
+  # print(MARKDOWN_TEXT)
+  with open(MD_FILEPATH, 'w', encoding='utf-8') as file:
+    file.write(MARKDOWN_TEXT)
+  print(f"Markdown file saved to: {MD_FILEPATH}")
+else:
+  print(f"Reusing existing markdown file: {MD_FILEPATH}")
+  with open(MD_FILEPATH, 'r', encoding='utf-8') as file:
+    MARKDOWN_TEXT = file.read()
+
+if args.reorganize_markdown:
+  print(f"Reorganizing markdown with {GENAI_MODEL}...")
+  try:
+    client = create_genai_client()
+    response = client.models.generate_content(
+      model=GENAI_MODEL,
+      contents=MARKDOWN_ORGANIZATION_PROMPT.replace(MARKDOWN_PLACEHOLDER, MARKDOWN_TEXT),
+    )
+    if not response.text:
+      raise ValueError("Gemini returned an empty response")
+    with open(MD_FILEPATH, 'w', encoding='utf-8') as file:
+      file.write(response.text)
+    MARKDOWN_TEXT = response.text
+    print(f"Reorganized markdown file saved to: {MD_FILEPATH}")
+  except Exception as ex:
+    print(f"WARNING: could not reorganize the markdown ({type(ex).__name__}: {ex}).")
+    print(f"Keeping the previous markdown file: {MD_FILEPATH}")
+
+if args.add_chapter:
+  from datetime import date
+
+  client = None
+  # every new chapter is generated from the document as it was before adding chapters
+  source_markdown = MARKDOWN_TEXT
+  chapters = split_markdown_in_chapters(MARKDOWN_TEXT)
+  added_chapters = 0
+  for prompt_name, position in args.add_chapter:
+    print(f"Generating '{prompt_name}' chapter with {GENAI_MODEL}...")
+    try:
+      client = client or create_genai_client()
+      prompt = CHAPTER_PROMPTS[prompt_name].replace(MARKDOWN_PLACEHOLDER, source_markdown)
+      if prompt_name == "recent-news":
+        # lets the model tell how old its knowledge is compared with today
+        prompt = f"Today's date is {date.today().isoformat()}.\n{prompt}"
+      response = client.models.generate_content(model=GENAI_MODEL, contents=prompt)
+      if not response.text:
+        raise ValueError("Gemini returned an empty response")
+      # a dash line inside the chapter would split it into two chapters
+      chapter_text = re.sub(r'^-{5,}$', '***', response.text.strip(), flags=re.MULTILINE)
+    except Exception as ex:
+      warning = f"WARNING: could not generate the '{prompt_name}' chapter ({type(ex).__name__}: {ex})."
+      print(warning)
+      # keep the warning in the document as the chapter content, so the failure is visible there too
+      warning = re.sub(r'^-{5,}$', '***', warning, flags=re.MULTILINE)
+      chapter_text = f"# Chapter '{prompt_name}' not generated\n\n```text\n{warning}\n```"
+    index = len(chapters) if position is None else min(position, len(chapters) + 1) - 1
+    chapters.insert(index, chapter_text)
+    added_chapters += 1
+    print(f"Added '{prompt_name}' as chapter {index + 1} of {len(chapters)}.")
+
+  if added_chapters:
+    new_markdown = CHAPTER_SEPARATOR.join(chapters) + "\n"
+    try:
+      with open(MD_FILEPATH, 'w', encoding='utf-8') as file:
+        file.write(new_markdown)
+      MARKDOWN_TEXT = new_markdown
+      print(f"Markdown file with {added_chapters} new chapter(s) saved to: {MD_FILEPATH}")
+    except Exception as ex:
+      print(f"WARNING: could not save the new chapters ({type(ex).__name__}: {ex}).")
+      print(f"Keeping the previous markdown file: {MD_FILEPATH}")
+
+if args.skip_epub:
+  print("Skipping EPUB generation.")
+  raise SystemExit(0)
+
+
+import markdown
+import xml2epub
+
+# https://github.com/Python-Markdown/markdown
+# https://pypi.org/project/Markdown/
+# https://python-markdown.github.io/reference/
+# https://python-markdown.github.io/extensions/
+# https://python-markdown.github.io/extensions/tables/
+# https://python-markdown.github.io/changelog/#the-tables-extension-now-uses-a-style-attribute-instead-of-an-align-attribute-for-alignment
+# https://python-markdown.github.io/reference/markdown/extensions/tables/#markdown.extensions.tables
+def convert_markdown_to_html(html_text, extensions=[]):
+  print("converting markdown to html...")
+  output = markdown.markdown(html_text, extensions=extensions)
+  print("converted md to html.")
+  return output
 
 def generate_epub(html_text='', title=None, output_directory=None, filename=None, chapters=None):
   # Basic Usage of xml2epub
@@ -606,6 +754,9 @@ export HF_TOKEN="xxxxxxxxxxxxxxxxxxxx"
 python3 gemini-pdf2md.py --help
 python3 gemini-pdf2md.py --input-file="~/Downloads/terminal-reading/pdf/" --output="~/Downloads/terminal-reading/epub/"
 python3 gemini-pdf2md.py --input-file ~/Downloads/terminal-reading/pdf/2026a01m05d.pdf --output ~/Downloads/terminal-reading/epub/
+python3 gemini-pdf2md.py --input-file ~/Downloads/terminal-reading/pdf/test.pdf --output ~/Downloads/terminal-reading/md/ -m pymupdf4llm --skip-env-check --reorganize-markdown --force-ai-extraction --add-chapter summary --add-chapter knowledge-graph --add-chapter recent-news
+python3 gemini-pdf2md.py -i ~/Downloads/terminal-reading/pdf/test.pdf -o ~/Downloads/terminal-reading/md/ -m pymupdf4llm -s -r -f -c summary -c knowledge-graph -c recent-news
+python3 gemini-pdf2md.py --list-models
 ({
 export GEMINI_API_KEY="xxxxxxxxxxxxxxxxxxxx"
 export HF_TOKEN="xxxxxxxxxxxxxxxxxxxx"

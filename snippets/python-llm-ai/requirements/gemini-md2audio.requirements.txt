@@ -1,0 +1,14 @@
+# :set syntax=requirements
+# pip3 install -r requirements/gemini-md2audio.requirements.txt
+# pip3 install -r requirements/gemini-md2audio.requirements.txt --upgrade --no-cache --upgrade-strategy eager
+
+# rm -rf tmp-env
+# python3 -m venv tmp-env
+# source tmp-env/bin/activate
+google-genai==3.6.1
+
+# MP3 conversion uses ffmpeg (not a Python package):
+# brew install ffmpeg
+
+# pip3 show google-genai
+# pip3 index versions google-genai

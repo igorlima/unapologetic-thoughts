@@ -17,6 +17,11 @@ foster new insights.
 articles, enabling items to be tracked and revisited later, even if some
 entries eventually become outdated.</sup>
 
+- Mon, Dec 21, 2026 - 2026a12m21d 
+  - **Negotiation mindset matters**: In conflicts, ask yourself what you truly hope to gain; if the answer is _"to make the other person feel smaller,"_ it's a cue to step back and keep the thought internal.
+    - **Apply _"let-it-be"_**: When a minor disagreement arises, pause and consider whether the outcome truly matters before responding.
+  - **Deadlines create accountability**: Publicly committing to a date (e.g. cooking for friends) turns procrastination into concrete action.
+    - **Create public deadlines**: Invite friends or colleagues to a future event (e.g., dinner, workshop) and commit to delivering a deliverable by that date.
 - Sun, Oct 11, 2026 - 2026a10m11d
   - "One reason the best in the world make consistently good decisions is they rarely find themselves forced into a decision by circumstances. You don’t need to be smarter than others to outperform them if you can out-position them. Anyone looks like a genius when they’re in a good position, and even the smartest person looks like an idiot when they’re in a bad one."
     - a great reminder from the book Clear Thinking

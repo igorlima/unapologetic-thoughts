@@ -30,6 +30,9 @@ entries eventually become outdated.</sup>
     - _Coach Mike Tomlin on what you choose to do_
 - Sun, Aug 16, 2026 - 2026a08m16d
   - It’s hard to see what you’re not looking for and it’s easy to see what you’re looking for.
+- Sun, Aug 09, 2026 - 2026a08m09d
+  - "We trade time for money and power, then discover that what we wanted all along was time."
+  - "Many of the problems I hear don't require me to offer solutions. I solve most of them by just listening and letting the involved party do the talking" - Mary Kay Ash on the power of listening
 - Sun, Jul 26, 2026 - 2026a07m26d
   - "When you talk, you are only repeating what you already know. But if you listen, you may learn something new."
     - the Dalai Lama on listening

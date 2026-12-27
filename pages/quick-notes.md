@@ -17,6 +17,9 @@ foster new insights.
 articles, enabling items to be tracked and revisited later, even if some
 entries eventually become outdated.</sup>
 
+- Sun, Dec 27, 2026 - 2026a12m27d
+  - The hardest ideas to give up are the ones that used to work.
+  - The advantage of a startup is how quickly it can learn. The disadvantage of an incumbent is how much it has to unlearn.
 - Mon, Dec 21, 2026 - 2026a12m21d 
   - **Negotiation mindset matters**: In conflicts, ask yourself what you truly hope to gain; if the answer is _"to make the other person feel smaller,"_ it's a cue to step back and keep the thought internal.
     - **Apply _"let-it-be"_**: When a minor disagreement arises, pause and consider whether the outcome truly matters before responding.

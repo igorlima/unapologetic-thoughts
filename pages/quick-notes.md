@@ -25,6 +25,11 @@ entries eventually become outdated.</sup>
     - **Apply _"let-it-be"_**: When a minor disagreement arises, pause and consider whether the outcome truly matters before responding.
   - **Deadlines create accountability**: Publicly committing to a date (e.g. cooking for friends) turns procrastination into concrete action.
     - **Create public deadlines**: Invite friends or colleagues to a future event (e.g., dinner, workshop) and commit to delivering a deliverable by that date.
+- Sun, Dec 13, 2026 - 2026a12m13d
+  - “Only mediocre people can be at their best all the time.” - Chicago Bears coach Ben Johnson
+  - “One of the biggest mistakes in business is people confuse improvement with innovation.”
+  - “Simpler things are more beautiful. Simple things are elegant. Things that are easy to understand are just beautiful.”
+  - Telling people they are best in the world makes them comfortable, and comfortable people never believe they need to change.
 - Sun, Oct 11, 2026 - 2026a10m11d
   - "One reason the best in the world make consistently good decisions is they rarely find themselves forced into a decision by circumstances. You don’t need to be smarter than others to outperform them if you can out-position them. Anyone looks like a genius when they’re in a good position, and even the smartest person looks like an idiot when they’re in a bad one."
     - a great reminder from the book Clear Thinking

@@ -40,8 +40,20 @@ entries eventually become outdated.</sup>
     - Repeat what works (until it doesn't)
     - Write badly, then edit
     - [Related speaking post]({{site.baseurl}}{% post_url 2026/2026-12-07-persuasion %})
+- Mon, Nov 30, 2026 - 2026a11m30d
+  - “People who are right a lot are constantly willing to change their mind”
+  - “Behind closed doors, we have a debate. As a manager and team, when we walk out the door, we never second guess each other in public.”
+- Thu, Nov 26, 2026 - 2026a11m26d
+  - "You're not stuck where you started. You're stuck where you stopped."
+  - It got me thinking about an obvious parallel: "You're not wrong because of a mistake; you're wrong because you fail to learn from it."
+  - “If you’re thinking without writing, you only think you’re thinking.” - Leslie Lamport
 - Sun, Nov 22, 2026 - 2026a11m22d
   - “People tend to like and appreciate simplicity and pay for simplicity.” -  Jon McNeill (a former Tesla executive and investor)
+- Sat, Oct 31, 2026 - 2026a10m31d
+  - Over-engineering is just premature optimization.
+- Sun, Oct 25, 2026 - 2026a10m25d
+  - The longer your email, the less likely it is to be read by someone who can act on it.
+  - The price of admission to anything extraordinary isn't talent or capital. It's a willingness to be publicly bad at something for a while.
 - Sun, Oct 11, 2026 - 2026a10m11d
   - "One reason the best in the world make consistently good decisions is they rarely find themselves forced into a decision by circumstances. You don’t need to be smarter than others to outperform them if you can out-position them. Anyone looks like a genius when they’re in a good position, and even the smartest person looks like an idiot when they’re in a bad one."
     - a great reminder from the book Clear Thinking

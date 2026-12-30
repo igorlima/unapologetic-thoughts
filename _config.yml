@@ -31,6 +31,9 @@ feed:
 
 exclude:
   - my-env-jupyter/
+  # Ignore Python virtual environments used by snippets.
+  - "**/tmp-env*"
+  - "**/my-test-env*"
   - snippets/post-content/
   - snippets/python-llm-ai/
   - snippets/python-llm-chunk/

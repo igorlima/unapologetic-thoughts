@@ -30,6 +30,18 @@ entries eventually become outdated.</sup>
   - “One of the biggest mistakes in business is people confuse improvement with innovation.”
   - “Simpler things are more beautiful. Simple things are elegant. Things that are easy to understand are just beautiful.”
   - Telling people they are best in the world makes them comfortable, and comfortable people never believe they need to change.
+- Mon, Dec 07, 2026 - 2026a12m07d
+  - **About persuasion**: how to apply it in everything from emails and presentations to dates and everyday interactions. <a href="#2026a12m07d-20261230122606">§</a> <a id="2026a12m07d-20261230122606"></a>
+    - Promise something they want
+    - Win the first line
+    - Talk to one person, in words they understand
+    - Give them facts
+    - Make it interesting
+    - Repeat what works (until it doesn't)
+    - Write badly, then edit
+    - [Related speaking post]({{site.baseurl}}{% post_url 2026/2026-12-07-persuasion %})
+- Sun, Nov 22, 2026 - 2026a11m22d
+  - “People tend to like and appreciate simplicity and pay for simplicity.” -  Jon McNeill (a former Tesla executive and investor)
 - Sun, Oct 11, 2026 - 2026a10m11d
   - "One reason the best in the world make consistently good decisions is they rarely find themselves forced into a decision by circumstances. You don’t need to be smarter than others to outperform them if you can out-position them. Anyone looks like a genius when they’re in a good position, and even the smartest person looks like an idiot when they’re in a bad one."
     - a great reminder from the book Clear Thinking

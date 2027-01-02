@@ -17,6 +17,12 @@ foster new insights.
 articles, enabling items to be tracked and revisited later, even if some
 entries eventually become outdated.</sup>
 
+- Wed, Dec 30, 2026 - 2026a12m30d
+  - **Recovery over perfection**: Stress, social events, and time pressure will sometimes disrupt a meal plan or habit. The real challenge is recovering, not maintaining perfect adherence. <a href="#2026a12m30d-20270101220225">§</a> <a id="2026a12m30d-20270101220225"></a>
+    - Design habits and tools to make returning to the routine quick and easy.
+    - Measure success by how well you recover after a disruption, not by whether you never slip.
+  - **The value of side projects**: They create a low-risk space to experiment, change direction, or pause without putting your financial stability at risk—you can explore without “losing the house.”
+    - [Related post on hidden motivation drains]({{site.baseurl}}{% post_url 2026/2026-12-30-hidden-motivation-drains %})
 - Sun, Dec 27, 2026 - 2026a12m27d
   - The hardest ideas to give up are the ones that used to work.
   - The advantage of a startup is how quickly it can learn. The disadvantage of an incumbent is how much it has to unlearn.
